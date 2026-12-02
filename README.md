@@ -35,7 +35,7 @@ A premium, full-stack travel agency platform for **Luxe Voyages**, built with Ne
 
 - REST API routes under `/api/*` with Zod validation and server-side role guards
   (`requireUser`, `requireAdmin`, `apiUser`, `apiAdmin`).
-- PostgreSQL + Prisma data model, with an identical local **SQLite** fallback for zero setup.
+- PostgreSQL + Prisma data model, hosted on **Netlify Database** (managed Postgres).
 
 ---
 
@@ -56,7 +56,20 @@ npm run dev          # http://localhost:3000
 
 ### Database
 
-Local demo uses SQLite (`file:./dev.db`) — no server required.
+Production runs on **Netlify Database** (managed Postgres). Netlify injects the connection
+string as `NETLIFY_DB_URL`, which `lib/prisma.ts` uses automatically. The schema and demo seed
+data live as SQL migrations in `netlify/database/migrations/` and are applied by Netlify on
+every deploy — never run them by hand against the hosted database.
+
+When you change `prisma/schema.prisma`, add a new migration file (do not edit applied ones), e.g.:
+
+```bash
+npx prisma migrate diff --from-schema-datasource prisma/schema.prisma \
+  --to-schema-datamodel prisma/schema.prisma --script \
+  > netlify/database/migrations/<timestamp>_<describe_change>.sql
+```
+
+For local development against your own Postgres, set `DATABASE_URL` and run:
 
 ```bash
 npm run db:push      # prisma db push
@@ -64,15 +77,12 @@ npm run db:seed      # seed demo data
 npm run db:studio    # prisma studio
 ```
 
-To move to PostgreSQL: set `provider = "postgresql"` in `prisma/schema.prisma`, set
-`DATABASE_URL="postgresql://user:password@localhost:5432/luxe_voyages?schema=public"` and run
-`npm run db:push`.
-
 ### Environment variables
 
 | Variable | Description | Default |
 | --- | --- | --- |
-| `DATABASE_URL` | Prisma connection (SQLite or Postgres) | `file:./dev.db` |
+| `NETLIFY_DB_URL` | Netlify Database connection (set automatically on Netlify) | — |
+| `DATABASE_URL` | Local Postgres connection (used when `NETLIFY_DB_URL` is absent) | — |
 | `AUTH_SECRET` | JWT signing secret | dev fallback |
 | `NEXT_PUBLIC_SITE_URL` | Public base URL (reset links, metadata) | `http://localhost:3000` |
 | `RESEND_API_KEY` | Resend email key (optional) | — |

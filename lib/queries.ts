@@ -65,10 +65,10 @@ export async function listDestinations(opts: {
       ...(q
         ? {
             OR: [
-              { name: { contains: q } },
-              { country: { contains: q } },
-              { region: { contains: q } },
-              { tagline: { contains: q } },
+              { name: { contains: q, mode: "insensitive" } },
+              { country: { contains: q, mode: "insensitive" } },
+              { region: { contains: q, mode: "insensitive" } },
+              { tagline: { contains: q, mode: "insensitive" } },
             ],
           }
         : {}),
@@ -129,10 +129,10 @@ export async function listPackages(opts: {
       ...(q
         ? {
             OR: [
-              { title: { contains: q } },
-              { summary: { contains: q } },
-              { destination: { name: { contains: q } } },
-              { destination: { country: { contains: q } } },
+              { title: { contains: q, mode: "insensitive" } },
+              { summary: { contains: q, mode: "insensitive" } },
+              { destination: { name: { contains: q, mode: "insensitive" } } },
+              { destination: { country: { contains: q, mode: "insensitive" } } },
             ],
           }
         : {}),

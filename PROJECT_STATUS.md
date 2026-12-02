@@ -1,6 +1,6 @@
 # Luxe Voyages — Project Status
 
-A premium luxury travel agency website: Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS + Prisma + SQLite. Design system: Cormorant Garamond + Jost (Google Fonts), palette of ink / pine / forest / sand / cream / gold / clay.
+A premium luxury travel agency website: Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS + Prisma + Netlify Database (Postgres). Design system: Cormorant Garamond + Jost (Google Fonts), palette of ink / pine / forest / sand / cream / gold / clay.
 
 ## Completed
 
@@ -9,7 +9,7 @@ A premium luxury travel agency website: Next.js 15 (App Router) + React 19 + Typ
 - **Customer dashboard** (`/dashboard`): overview, bookings (tabs + detail + cancel request), wishlist, payments & invoices (pay-now + invoice), notifications, profile & security, concierge.
 - **Admin dashboard** (`/admin`): overview (stats, Recharts charts, most booked), bookings, destinations, packages, customers, payments, content, inquiries, newsletter, reports (date range + CSV export).
 - **APIs**: auth, bookings, payments, wishlist, reviews, notifications, contact, newsletter, profile, admin CRUDs + upload + reports/export.
-- **DB**: Prisma + SQLite (`prisma db push` + `prisma/seed.mjs`); admin `admin@luxevoyages.com / Admin@12345`, customer `demo@luxevoyages.com / Demo@12345`.
+- **DB**: Prisma + Netlify Database (schema + seed applied from `netlify/database/migrations/`); admin `admin@luxevoyages.com / Admin@12345`, customer `demo@luxevoyages.com / Demo@12345`.
 - **Build**: `npm run build` passes.
 
 ## Fixes applied in this session

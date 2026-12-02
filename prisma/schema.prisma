@@ -1,12 +1,16 @@
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // "rhel-openssl-3.0.x" is the runtime used by Netlify Functions.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
-// Local development uses SQLite for a zero-setup, instantly runnable demo.
-// For production, switch provider to "postgresql" (see README) — the schema is
-// intentionally Postgres-compatible (no enums / scalar arrays are used).
+// Netlify Database (managed Postgres). On Netlify the connection string is
+// provided automatically as NETLIFY_DB_URL (see lib/prisma.ts). Locally, set
+// DATABASE_URL to any Postgres connection string.
+// The schema and seed data are applied by Netlify from
+// netlify/database/migrations/ on every deploy.
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

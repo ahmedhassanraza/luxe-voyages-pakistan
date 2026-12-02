@@ -1,0 +1,312 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Local development uses SQLite for a zero-setup, instantly runnable demo.
+// For production, switch provider to "postgresql" (see README) — the schema is
+// intentionally Postgres-compatible (no enums / scalar arrays are used).
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CUSTOMER") // CUSTOMER | ADMIN
+  active       Boolean  @default(true)
+  phone        String?
+  country      String?
+  avatarUrl    String?
+  bio          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  bookings       Booking[]
+  reviews        Review[]
+  wishlist       Wishlist[]
+  notifications  Notification[]
+  passwordResets PasswordResetToken[]
+
+  @@index([role])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Destination {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  country         String
+  region          String
+  category        String
+  tagline         String
+  description     String
+  longDescription String
+  heroImage       String
+  image           String
+  gallery         String   @default("[]") // JSON array of image urls
+  highlights      String   @default("[]") // JSON array of strings
+  bestTimeToVisit String
+  currency        String   @default("USD")
+  language        String
+  rating          Float    @default(4.8)
+  featured        Boolean  @default(false)
+  published       Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  packages  TourPackage[]
+  wishlists Wishlist[]
+
+  @@index([country])
+  @@index([category])
+  @@index([featured])
+}
+
+model TourPackage {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  destinationId  String
+  summary        String
+  description    String
+  durationDays   Int
+  durationNights Int
+  price          Float
+  oldPrice       Float?
+  currency       String   @default("USD")
+  rating         Float    @default(4.8)
+  reviewCount    Int      @default(0)
+  category       String   @default("Luxury")
+  style          String   @default("Private journey")
+  maxTravelers   Int      @default(12)
+  accommodation  String
+  departureCity  String
+  image          String
+  gallery        String   @default("[]")
+  included       String   @default("[]")
+  excluded       String   @default("[]")
+  highlights     String   @default("[]")
+  availableDates String   @default("[]") // JSON array of ISO date strings
+  featured       Boolean  @default(false)
+  status         String   @default("ACTIVE") // ACTIVE | DRAFT | ARCHIVED
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  destination Destination       @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  images      PackageImage[]
+  itinerary   ItineraryDay[]
+  bookings    Booking[]
+  reviews     Review[]
+  wishlists   Wishlist[]
+
+  @@index([destinationId])
+  @@index([price])
+  @@index([featured])
+  @@index([status])
+}
+
+model PackageImage {
+  id        String @id @default(cuid())
+  packageId String
+  url       String
+  caption   String?
+  sortOrder Int    @default(0)
+
+  package TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+}
+
+model ItineraryDay {
+  id            String  @id @default(cuid())
+  packageId     String
+  day           Int
+  title         String
+  description   String
+  meals         String?
+  accommodation String?
+
+  package TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([packageId, day])
+}
+
+model Booking {
+  id                 String    @id @default(cuid())
+  reference          String    @unique
+  userId             String
+  packageId          String
+  travelDate         DateTime
+  returnDate         DateTime?
+  travelers          Int       @default(2)
+  rooms              Int       @default(1)
+  totalAmount        Float
+  status             String    @default("PENDING") // PENDING | CONFIRMED | COMPLETED | CANCELLED
+  paymentStatus      String    @default("UNPAID") // UNPAID | PAID | REFUNDED | FAILED
+  specialRequests    String?
+  cancellationReason String?
+  cancelledAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package   TourPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  travelersList Traveler[]
+  payment   Payment?
+
+  @@index([userId])
+  @@index([packageId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Traveler {
+  id             String @id @default(cuid())
+  bookingId      String
+  fullName       String
+  age            Int?
+  passportNumber String?
+  dietary        String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}
+
+model Payment {
+  id             String    @id @default(cuid())
+  bookingId      String    @unique
+  invoiceNo      String    @unique
+  amount         Float
+  method         String    @default("CARD") // CARD | BANK_TRANSFER | PAYPAL
+  status         String    @default("PENDING") // PENDING | PAID | REFUNDED | FAILED
+  transactionRef String    @unique
+  paidAt         DateTime?
+  refundedAt     DateTime?
+  refundAmount   Float?
+  createdAt      DateTime  @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  packageId String
+  rating    Int
+  title     String?
+  comment   String
+  status    String   @default("PUBLISHED") // PUBLISHED | HIDDEN
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package TourPackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, packageId])
+  @@index([packageId])
+}
+
+model Wishlist {
+  id            String   @id @default(cuid())
+  userId        String
+  destinationId String?
+  packageId     String?
+  createdAt     DateTime @default(now())
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination? @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  package     TourPackage? @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, destinationId])
+  @@unique([userId, packageId])
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO | BOOKING | PAYMENT | PROMO
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  subject   String
+  message   String
+  type      String   @default("GENERAL") // GENERAL | SUPPORT | CANCELLATION
+  status    String   @default("NEW") // NEW | IN_PROGRESS | RESOLVED
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([status])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  status    String   @default("ACTIVE") // ACTIVE | UNSUBSCRIBED
+  createdAt DateTime @default(now())
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  location  String
+  avatarUrl String?
+  rating    Int      @default(5)
+  quote     String
+  tripName  String?
+  featured  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Offer {
+  id          String    @id @default(cuid())
+  title       String
+  subtitle    String
+  description String
+  badge       String
+  discount    String
+  image       String
+  ctaLabel    String    @default("View offer")
+  ctaHref     String    @default("/packages")
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+}
+
+model SiteContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
